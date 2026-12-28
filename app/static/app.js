@@ -354,7 +354,14 @@ views.loans = async (root) => {
 };
 
 views.reservations = async (root) => {
-  const items = await api("/api/reservations");
+  const size = 100;
+  const items = [];
+  let more = true;
+  while (more) {
+    const batch = await api("/api/reservations", { params: { limit: size, offset: items.length } });
+    items.push(...batch);
+    more = batch.length === size;
+  }
   const rows = items.map((r) => `<tr><td><strong>${esc(r.book_title)}</strong></td>
     ${isStaff() ? `<td>${esc(r.user_name)}</td>` : ""}
     <td>${day(r.created_at)}</td>

@@ -133,6 +133,18 @@ def test_deactivating_a_member_releases_their_reservation(staff, make_book, make
     assert issue(staff, book, meera).status_code == 201
 
 
+def test_reservations_can_be_paged(staff, make_book, make_member):
+    asha, _ = make_member("Asha")
+    _, ravi_api = make_member("Ravi")
+    for n in range(3):
+        book = make_book(title=f"Book {n}", copies=1)
+        issue(staff, book, asha)
+        ravi_api.post("/api/reservations", json={"book_id": book["id"]})
+    first = staff.get("/api/reservations", params={"limit": 2}).json()
+    rest = staff.get("/api/reservations", params={"limit": 2, "offset": 2}).json()
+    assert [r["book_title"] for r in first + rest] == ["Book 0", "Book 1", "Book 2"]
+
+
 def test_copies_and_delete_guards(staff, make_book, make_member):
     asha, _ = make_member()
     book = make_book(copies=2)

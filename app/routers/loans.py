@@ -115,6 +115,8 @@ def pay_fine(loan_id: int, _: User = Depends(librarian), db: Session = Depends(g
 @router.get("/reservations", response_model=list[ReservationOut])
 def list_reservations(
     status: Literal["", "active", "fulfilled", "cancelled"] = "active",
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
     me: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
@@ -123,7 +125,8 @@ def list_reservations(
         stmt = stmt.where(Reservation.user_id == me.id)
     if status:
         stmt = stmt.where(Reservation.status == status)
-    rows = db.scalars(stmt.order_by(Reservation.created_at, Reservation.id).limit(500))
+    stmt = stmt.order_by(Reservation.created_at, Reservation.id)
+    rows = db.scalars(stmt.limit(limit).offset(offset))
     return [reservation_out(db, r) for r in rows]
 
 
