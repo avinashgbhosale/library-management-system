@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import hmac
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -31,9 +32,15 @@ def verify_password(password: str, hashed: str) -> bool:
         return False
 
 
+def _password_stamp(user: User) -> str:
+    """Changes whenever the password does, so older tokens stop working."""
+    return hashlib.sha256(user.password_hash.encode()).hexdigest()[:16]
+
+
 def create_token(user: User) -> str:
     exp = datetime.now(timezone.utc) + timedelta(hours=settings.token_hours)
-    return jwt.encode({"sub": str(user.id), "exp": exp}, settings.secret_key, algorithm="HS256")
+    claims = {"sub": str(user.id), "exp": exp, "pwd": _password_stamp(user)}
+    return jwt.encode(claims, settings.secret_key, algorithm="HS256")
 
 
 def current_user(
@@ -52,6 +59,8 @@ def current_user(
         raise unauthorized from None
     user = db.get(User, user_id)
     if user is None or not user.active:
+        raise unauthorized
+    if not hmac.compare_digest(str(payload.get("pwd", "")), _password_stamp(user)):
         raise unauthorized
     return user
 

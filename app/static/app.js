@@ -166,7 +166,9 @@ function passwordForm() {
     field("Current password", "current_password", "", 'type="password" required autocomplete="current-password"') +
       field("New password (8+ characters)", "new_password", "", 'type="password" required minlength=8 maxlength=72 autocomplete="new-password"'),
     async (d) => {
-      await api("/api/auth/change-password", { method: "POST", body: d });
+      const data = await api("/api/auth/change-password", { method: "POST", body: d });
+      state.token = data.access_token;
+      localStorage.setItem("token", state.token);
       toast("Password changed");
     }
   );

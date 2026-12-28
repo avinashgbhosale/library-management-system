@@ -17,8 +17,27 @@ def test_change_password(anon, make_member):
     body = {"current_password": "wrong", "new_password": "new-password-1"}
     assert member.post("/api/auth/change-password", json=body).status_code == 400
     body["current_password"] = "member-pass"
-    assert member.post("/api/auth/change-password", json=body).status_code == 204
+    changed = member.post("/api/auth/change-password", json=body)
+    assert changed.status_code == 200
+    assert member.get("/api/auth/me").status_code == 401  # the old token is dead
+    member.token = changed.json()["access_token"]
+    assert member.get("/api/auth/me").status_code == 200
     anon.login("asha@example.com", "new-password-1")
+
+
+def test_password_reset_signs_member_out(staff, make_member):
+    info, member = make_member()
+    staff.put(f"/api/members/{info['id']}", json={"password": "reset-by-staff"})
+    assert member.get("/api/auth/me").status_code == 401
+
+
+def test_long_passwords_are_fully_checked(staff, anon):
+    long = "p" * 71 + "é"  # 73 bytes
+    body = {"name": "Long", "email": "long@example.com", "password": long}
+    assert staff.post("/api/members", json=body).status_code == 201
+    wrong = {"email": "long@example.com", "password": "p" * 71 + "è"}
+    assert anon.post("/api/auth/login", json=wrong).status_code == 401
+    anon.login("long@example.com", long)
 
 
 def test_deactivated_member_is_signed_out(staff, make_member):

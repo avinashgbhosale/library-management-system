@@ -23,7 +23,7 @@ def me(user: User = Depends(current_user)):
     return user
 
 
-@router.post("/change-password", status_code=204)
+@router.post("/change-password", response_model=TokenOut)
 def change_password(
     body: PasswordChange, user: User = Depends(current_user), db: Session = Depends(get_db)
 ):
@@ -32,3 +32,4 @@ def change_password(
     user = db.get(User, user.id)
     user.password_hash = hash_password(body.new_password)
     db.commit()
+    return TokenOut(access_token=create_token(user), user=UserOut.model_validate(user))
