@@ -15,6 +15,9 @@ class Settings:
     secret_key: str = field(
         default_factory=lambda: os.environ.get("LIBRARY_SECRET_KEY") or secrets.token_urlsafe(32)
     )
+    timezone: str = field(
+        default_factory=lambda: os.environ.get("LIBRARY_TIMEZONE", "Asia/Kolkata")
+    )
     token_hours: int = field(default_factory=lambda: _int("LIBRARY_TOKEN_HOURS", 12))
     loan_days: int = field(default_factory=lambda: _int("LIBRARY_LOAN_DAYS", 14))
     max_loans: int = field(default_factory=lambda: _int("LIBRARY_MAX_LOANS", 5))

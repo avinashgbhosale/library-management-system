@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from . import db as database
 from .config import settings
-from .models import ROLE_LIBRARIAN, Book, Loan, Reservation, User, utcnow
+from .models import ROLE_LIBRARIAN, Book, Loan, Reservation, User, local_now
 from .security import hash_password
 from .services import due_date
 
@@ -100,7 +100,7 @@ def seed() -> bool:
         s.add_all(members + books)
         s.flush()
 
-        now = utcnow()
+        now = local_now()
 
         def loan(book, member, issued_days_ago, returned_days_ago=None, paid=True):
             issued = now - timedelta(days=issued_days_ago)

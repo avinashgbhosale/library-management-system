@@ -6,7 +6,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from ..db import get_db
-from ..models import ROLE_LIBRARIAN, Book, Loan, Reservation, User, utcnow
+from ..models import ROLE_LIBRARIAN, Book, Loan, Reservation, User, local_now
 from ..schemas import LoanCreate, LoanOut, ReservationCreate, ReservationOut
 from ..security import current_user, librarian
 from ..services import (
@@ -41,7 +41,7 @@ def list_loans(
     me: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    now = utcnow()
+    now = local_now()
     stmt = select(Loan).join(Loan.book).join(Loan.user)
     if me.role != ROLE_LIBRARIAN:
         stmt = stmt.where(Loan.user_id == me.id)

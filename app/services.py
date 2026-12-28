@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .config import settings
-from .models import Book, Loan, Reservation, User, utcnow
+from .models import Book, Loan, Reservation, User, local_now
 from .schemas import BookOut, LoanOut, MemberOut, ReservationOut
 
 # SQLite has one writer; this keeps check-then-write lending rules atomic in-process.
@@ -28,7 +28,7 @@ def due_date(start: datetime, days: int) -> datetime:
 
 
 def days_overdue(loan: Loan, now: datetime | None = None) -> int:
-    ref = loan.returned_at or now or utcnow()
+    ref = loan.returned_at or now or local_now()
     return max(0, (ref.date() - loan.due_at.date()).days)
 
 
@@ -196,7 +196,7 @@ def issue_book(db: Session, book_id: int, user_id: int, days: int | None = None)
         elif available <= len(queue):
             raise conflict("Available copies are held for members who reserved this book")
 
-        now = utcnow()
+        now = local_now()
         loan = Loan(
             book_id=book_id,
             user_id=user_id,
@@ -216,7 +216,7 @@ def return_book(db: Session, loan_id: int) -> Loan:
             raise not_found("Loan")
         if loan.returned_at is not None:
             raise conflict("This book was already returned")
-        loan.returned_at = utcnow()
+        loan.returned_at = local_now()
         loan.fine = days_overdue(loan) * settings.fine_per_day
         loan.fine_paid = loan.fine == 0
         db.commit()

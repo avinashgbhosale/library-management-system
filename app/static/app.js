@@ -8,7 +8,8 @@ const state = { user: null, token: localStorage.getItem("token"), settings: {} }
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const day = (iso) =>
-  iso ? new Date(iso + "Z").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
+  /* times are the library's wall clock; show them as sent */
+  iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
 const money = (n) => "₹" + n;
 const isStaff = () => state.user && state.user.role === "librarian";
 

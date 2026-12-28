@@ -55,6 +55,7 @@ All settings are environment variables.
 | --- | --- | --- |
 | `LIBRARY_DATABASE_URL` | `sqlite:///./library.db` | SQLAlchemy database URL |
 | `LIBRARY_SECRET_KEY` | random at each start | Signs login tokens. Set it, or everyone is signed out on restart |
+| `LIBRARY_TIMEZONE` | `Asia/Kolkata` | The library's time zone; due dates and fines count its calendar days |
 | `LIBRARY_TOKEN_HOURS` | `12` | How long a login lasts |
 | `LIBRARY_LOAN_DAYS` | `14` | Loan length, and the length of each renewal |
 | `LIBRARY_MAX_LOANS` | `5` | Books a member can hold at once |

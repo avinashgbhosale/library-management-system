@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from ..config import settings
 from ..db import get_db
-from ..models import ROLE_MEMBER, Book, Loan, Reservation, User, utcnow
+from ..models import ROLE_MEMBER, Book, Loan, Reservation, User, local_now
 from ..security import current_user, librarian
 from ..services import loan_out
 
@@ -23,7 +23,7 @@ def get_settings(_: User = Depends(current_user)):
 
 @router.get("/stats")
 def stats(_: User = Depends(librarian), db: Session = Depends(get_db)):
-    now = utcnow()
+    now = local_now()
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     count = lambda *where: db.scalar(select(func.count()).where(*where))  # noqa: E731
     open_loans = count(Loan.returned_at.is_(None))
