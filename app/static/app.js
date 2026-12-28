@@ -200,6 +200,14 @@ function pager(total, page, size) {
     <button class="small" data-page="${page + 1}" ${page >= pages ? "disabled" : ""}>Next</button></div>`;
 }
 
+/* After a delete or return the current page can be past the end; step back to the last one. */
+function clampPage(f, total, size) {
+  const last = Math.max(1, Math.ceil(total / size));
+  if (f.page <= last) return false;
+  f.page = last;
+  return true;
+}
+
 function loanBadge(l) {
   if (l.status === "overdue") return `<span class="badge bad">${l.days_overdue} day${l.days_overdue === 1 ? "" : "s"} overdue</span>`;
   if (l.status === "active") return `<span class="badge info">On loan</span>`;
@@ -239,10 +247,9 @@ async function returnLoan(id) {
 views.books = async (root) => {
   const f = view.books;
   const size = 20;
-  const [data, cats] = await Promise.all([
-    api("/api/books", { params: { q: f.q, category: f.category, available: f.available, page: f.page, page_size: size } }),
-    api("/api/categories"),
-  ]);
+  const load = () => api("/api/books", { params: { q: f.q, category: f.category, available: f.available, page: f.page, page_size: size } });
+  let [data, cats] = await Promise.all([load(), api("/api/categories")]);
+  if (clampPage(f, data.total, size)) data = await load();
   const byId = new Map(data.items.map((b) => [b.id, b]));
   const rows = data.items.map((b) => {
     const free = b.available_copies - b.reservations > 0;
@@ -308,7 +315,9 @@ function bindSearch(root, sel, apply) {
 views.loans = async (root) => {
   const f = view.loans;
   const size = 50;
-  const data = await api("/api/loans", { params: { status: f.status, q: f.q, page: f.page, page_size: size } });
+  const load = () => api("/api/loans", { params: { status: f.status, q: f.q, page: f.page, page_size: size } });
+  let data = await load();
+  if (clampPage(f, data.total, size)) data = await load();
   const tabs = [["open", "On loan"], ["overdue", "Overdue"], ["returned", "Returned"], ["unpaid", "Fines due"], ["", "All"]];
   const s = state.settings;
   const rows = data.items.map((l) => {
