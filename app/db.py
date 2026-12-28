@@ -23,6 +23,10 @@ def make_engine(url: str):
         @event.listens_for(engine, "connect")
         def _fk_on(dbapi_conn, _):
             dbapi_conn.execute("PRAGMA foreign_keys=ON")
+            # SQLite's own lower() only folds ASCII, which makes search miss "Élodie" for "élodie".
+            dbapi_conn.create_function(
+                "lower", 1, lambda v: v.lower() if isinstance(v, str) else v, deterministic=True
+            )
 
     return engine
 

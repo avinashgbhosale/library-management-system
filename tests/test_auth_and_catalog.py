@@ -83,6 +83,12 @@ def test_member_search_filters_by_active(staff, make_member):
     assert [m["name"] for m in found] == ["Ashok"]
 
 
+def test_member_search_ignores_case_of_accented_letters(staff, make_member):
+    make_member("Élodie", email="member7@example.com")
+    found = staff.get("/api/members", params={"q": "élodie"}).json()
+    assert [m["name"] for m in found] == ["Élodie"]
+
+
 def test_duplicate_email_rejected(staff, make_member):
     make_member()
     body = {"name": "Other", "email": "ASHA@example.com", "password": "member-pass"}
