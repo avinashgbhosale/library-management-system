@@ -1,3 +1,5 @@
+import base64
+import hashlib
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -13,13 +15,18 @@ from .models import ROLE_LIBRARIAN, User
 _bearer = HTTPBearer(auto_error=False)
 
 
+def _prehash(password: str) -> bytes:
+    # bcrypt reads at most 72 bytes; hashing first makes every byte of the password count.
+    return base64.b64encode(hashlib.sha256(password.encode()).digest())
+
+
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode()[:72], bcrypt.gensalt()).decode()
+    return bcrypt.hashpw(_prehash(password), bcrypt.gensalt()).decode()
 
 
 def verify_password(password: str, hashed: str) -> bool:
     try:
-        return bcrypt.checkpw(password.encode()[:72], hashed.encode())
+        return bcrypt.checkpw(_prehash(password), hashed.encode())
     except ValueError:
         return False
 
