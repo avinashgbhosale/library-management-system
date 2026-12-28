@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, or_, select
+from sqlalchemy import false, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -29,11 +29,12 @@ def list_books(
     stmt = select(Book)
     if q.strip():
         like = _like(q.strip())
+        isbn = q.replace("-", "").replace(" ", "")
         stmt = stmt.where(
             or_(
                 Book.title.ilike(like, escape="\\"),
                 Book.author.ilike(like, escape="\\"),
-                Book.isbn.ilike(like, escape="\\"),
+                Book.isbn.ilike(_like(isbn), escape="\\") if isbn else false(),
             )
         )
     if category:

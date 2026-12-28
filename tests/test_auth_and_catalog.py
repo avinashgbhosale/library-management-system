@@ -85,6 +85,7 @@ def test_book_crud_and_search(staff, make_book):
 
     assert staff.get("/api/books", params={"q": "malgudi"}).json()["total"] == 1
     assert staff.get("/api/books", params={"q": "narayan"}).json()["total"] == 2
+    assert staff.get("/api/books", params={"q": "978-0-14-303965-4"}).json()["total"] == 1
     assert staff.get("/api/books", params={"q": "%"}).json()["total"] == 0
     assert staff.get("/api/books", params={"category": "Biography"}).json()["total"] == 1
     assert staff.get("/api/categories").json() == ["Biography", "Fiction"]
