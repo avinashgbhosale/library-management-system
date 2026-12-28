@@ -13,19 +13,19 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 @router.post("/login", response_model=TokenOut)
 def login(body: LoginIn, db: Session = Depends(get_db)):
-    email = body.email.strip().lower()[:255]
-    wait = throttle.seconds_locked(email)
+    user = db.scalar(select(User).where(func.lower(User.email) == body.email.strip().lower()))
+    if user is None or not user.active:
+        raise HTTPException(401, "Wrong email or password")
+    wait = throttle.start_attempt(user.id)
     if wait:
         raise HTTPException(
             429,
             f"Too many failed sign-in attempts. Try again in {wait // 60 + 1} minutes.",
             headers={"Retry-After": str(wait)},
         )
-    user = db.scalar(select(User).where(func.lower(User.email) == email))
-    if user is None or not user.active or not verify_password(body.password, user.password_hash):
-        throttle.record_failure(email)
+    if not verify_password(body.password, user.password_hash):
         raise HTTPException(401, "Wrong email or password")
-    throttle.clear(email)
+    throttle.clear(user.id)
     return TokenOut(access_token=create_token(user), user=UserOut.model_validate(user))
 
 

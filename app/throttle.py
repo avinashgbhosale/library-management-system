@@ -1,34 +1,33 @@
-"""Slow down password guessing: repeated failures for one email lock sign-in for a while."""
+"""Slow down password guessing: repeated failures for one account lock sign-in for a while.
+
+Only existing accounts are tracked, so the table cannot outgrow the member list, and an attempt
+is counted before the password is checked, so parallel requests cannot slip past the limit.
+"""
 
 import threading
 import time
 
 MAX_FAILURES = 5
 LOCK_SECONDS = 15 * 60
-_MAX_TRACKED = 10_000
 
 _lock = threading.Lock()
-_failures: dict[str, tuple[int, float]] = {}
+_attempts: dict[int, tuple[int, float]] = {}
 
 
-def seconds_locked(email: str) -> int:
+def start_attempt(user_id: int) -> int:
+    """Count one attempt. Returns 0 if it may go ahead, else the seconds left on the lock."""
     with _lock:
-        count, last = _failures.get(email, (0, 0.0))
-        left = last + LOCK_SECONDS - time.monotonic()
+        now = time.monotonic()
+        count, last = _attempts.get(user_id, (0, now))
+        left = last + LOCK_SECONDS - now
         if left <= 0:
-            _failures.pop(email, None)
-            return 0
-        return int(left) + 1 if count >= MAX_FAILURES else 0
+            count = 0
+        elif count >= MAX_FAILURES:
+            return int(left) + 1
+        _attempts[user_id] = (count + 1, now)
+        return 0
 
 
-def record_failure(email: str) -> None:
+def clear(user_id: int | None = None) -> None:
     with _lock:
-        if email not in _failures and len(_failures) >= _MAX_TRACKED:
-            _failures.pop(next(iter(_failures)))
-        count, _ = _failures.get(email, (0, 0.0))
-        _failures[email] = (count + 1, time.monotonic())
-
-
-def clear(email: str | None = None) -> None:
-    with _lock:
-        _failures.clear() if email is None else _failures.pop(email, None)
+        _attempts.clear() if user_id is None else _attempts.pop(user_id, None)

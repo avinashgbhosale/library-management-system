@@ -71,6 +71,8 @@ def test_repeated_wrong_passwords_lock_sign_in(staff, make_member, anon):
     right = {"email": "Asha@example.com", "password": "member-pass"}
     r = anon.post("/api/auth/login", json=right)
     assert r.status_code == 429 and "Retry-After" in r.headers
+    nobody = {"email": "nobody@example.com", "password": "guess"}
+    assert [anon.post("/api/auth/login", json=nobody).status_code for _ in range(7)] == [401] * 7
 
 
 def test_member_search_filters_by_active(staff, make_member):
