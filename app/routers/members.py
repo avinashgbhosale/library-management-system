@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api/members", tags=["members"])
 
 
 def _email_taken(db: Session, email: str, user_id: int | None = None) -> bool:
-    other = db.scalar(select(User).where(func.lower(User.email) == email.lower()))
+    other = db.scalar(select(User).where(User.email == email.lower()))
     return other is not None and other.id != user_id
 
 

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import throttle
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 @router.post("/login", response_model=TokenOut)
 def login(body: LoginIn, db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(func.lower(User.email) == body.email.strip().lower()))
+    user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
     if user is None or not user.active:
         raise HTTPException(401, "Wrong email or password")
     wait = throttle.start_attempt(user.id)

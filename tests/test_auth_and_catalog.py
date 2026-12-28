@@ -92,6 +92,13 @@ def test_member_search_ignores_case_of_accented_letters(staff, make_member):
     assert [m["name"] for m in found] == ["ΚΟΣΜΟΣ"]
 
 
+def test_email_with_letters_that_fold_differently(staff, anon):
+    body = {"name": "Jörg", "email": "Straße@example.com", "password": "member-pass"}
+    assert staff.post("/api/members", json=body).status_code == 201
+    assert staff.post("/api/members", json=body).status_code == 409
+    anon.login("STRAßE@example.com", "member-pass")
+
+
 def test_duplicate_email_rejected(staff, make_member):
     make_member()
     body = {"name": "Other", "email": "ASHA@example.com", "password": "member-pass"}
