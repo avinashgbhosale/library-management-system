@@ -20,6 +20,7 @@ def _email_taken(db: Session, email: str, user_id: int | None = None) -> bool:
 @router.get("", response_model=list[MemberOut])
 def list_members(
     q: str = "",
+    active: bool | None = None,
     limit: int = Query(200, ge=1, le=500),
     _: User = Depends(librarian),
     db: Session = Depends(get_db),
@@ -34,6 +35,8 @@ def list_members(
                 User.phone.ilike(like, escape="\\"),
             )
         )
+    if active is not None:
+        stmt = stmt.where(User.active.is_(active))
     users = list(db.scalars(stmt.order_by(func.lower(User.name), User.id).limit(limit)))
     return members_out(db, users)
 

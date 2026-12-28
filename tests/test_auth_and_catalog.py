@@ -63,6 +63,14 @@ def test_local_domain_emails_can_be_edited(staff):
         assert staff.post("/api/members", json={**body, "email": bad}).status_code == 422
 
 
+def test_member_search_filters_by_active(staff, make_member):
+    asha, _ = make_member("Asha")
+    make_member("Ashok")
+    staff.put(f"/api/members/{asha['id']}", json={"active": False})
+    found = staff.get("/api/members", params={"q": "ash", "active": True}).json()
+    assert [m["name"] for m in found] == ["Ashok"]
+
+
 def test_duplicate_email_rejected(staff, make_member):
     make_member()
     body = {"name": "Other", "email": "ASHA@example.com", "password": "member-pass"}

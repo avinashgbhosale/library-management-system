@@ -132,21 +132,27 @@ function memberForm(m) {
 }
 
 async function pickMemberForm(title, label, book, submit) {
-  const members = (await api("/api/members", { params: { limit: 500 } })).filter((m) => m.active);
-  const options = (q) =>
-    members
-      .filter((m) => (m.name + " " + m.email).toLowerCase().includes(q.toLowerCase()))
+  const options = async (q) =>
+    (await api("/api/members", { params: { q, active: "true", limit: 50 } }))
       .map((m) => `<option value="${m.id}">${esc(m.name)} — ${esc(m.email)} (${m.active_loans} on loan${m.unpaid_fines ? ", owes " + money(m.unpaid_fines) : ""})</option>`)
       .join("");
   const form = openForm(
     title,
     `<p><strong>${esc(book.title)}</strong> <span class="sub">by ${esc(book.author)}</span></p>
      <div class="field"><label for="f-find">Find member</label><input id="f-find" type="search" placeholder="Name or email" autocomplete="off"></div>
-     <div class="field"><label for="f-user">Member</label><select id="f-user" name="user_id" size="6" required>${options("")}</select></div>`,
+     <div class="field"><label for="f-user">Member</label><select id="f-user" name="user_id" size="6" required>${await options("")}</select></div>`,
     (d) => submit(Number(d.user_id)),
     label
   );
-  $("#f-find", form).oninput = (ev) => ($("#f-user", form).innerHTML = options(ev.target.value));
+  let timer;
+  $("#f-find", form).oninput = (ev) => {
+    clearTimeout(timer);
+    const q = ev.target.value;
+    timer = setTimeout(async () => {
+      const html = await options(q).catch(() => "");
+      if ($("#f-find", form).value === q) $("#f-user", form).innerHTML = html;
+    }, 200);
+  };
 }
 
 const issueForm = (book) =>
