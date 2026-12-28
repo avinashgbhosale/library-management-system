@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import ROLE_LIBRARIAN, User
+from ..models import ROLE_LIBRARIAN, Reservation, User
 from ..schemas import MemberOut, UserCreate, UserUpdate
 from ..security import hash_password, librarian
 from ..services import conflict, members_out, not_found, write_lock
@@ -90,5 +90,11 @@ def update_member(
         for key, value in data.items():
             if value is not None:
                 setattr(user, key, value.strip() if isinstance(value, str) else value)
+        if not user.active:
+            db.execute(
+                update(Reservation)
+                .where(Reservation.user_id == user.id, Reservation.status == "active")
+                .values(status="cancelled")
+            )
         db.commit()
     return members_out(db, [user])[0]

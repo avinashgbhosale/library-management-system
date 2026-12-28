@@ -119,6 +119,20 @@ def test_reservation_queue(staff, make_book, make_member):
     assert meera_api.delete(f"/api/reservations/{second['id']}").status_code == 409
 
 
+def test_deactivating_a_member_releases_their_reservation(staff, make_book, make_member):
+    book = make_book(copies=1)
+    asha, _ = make_member("Asha")
+    ravi, ravi_api = make_member("Ravi")
+    meera, _ = make_member("Meera")
+    loan = issue(staff, book, asha).json()
+    assert ravi_api.post("/api/reservations", json={"book_id": book["id"]}).status_code == 201
+    staff.post(f"/api/loans/{loan['id']}/return")
+    assert issue(staff, book, meera).status_code == 409
+    staff.put(f"/api/members/{ravi['id']}", json={"active": False})
+    assert staff.get("/api/reservations").json() == []
+    assert issue(staff, book, meera).status_code == 201
+
+
 def test_copies_and_delete_guards(staff, make_book, make_member):
     asha, _ = make_member()
     book = make_book(copies=2)
