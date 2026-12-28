@@ -87,6 +87,9 @@ def test_member_search_ignores_case_of_accented_letters(staff, make_member):
     make_member("Élodie", email="member7@example.com")
     found = staff.get("/api/members", params={"q": "élodie"}).json()
     assert [m["name"] for m in found] == ["Élodie"]
+    make_member("ΚΟΣΜΟΣ", email="member8@example.com")
+    found = staff.get("/api/members", params={"q": "ΚΟΣ"}).json()
+    assert [m["name"] for m in found] == ["ΚΟΣΜΟΣ"]
 
 
 def test_duplicate_email_rejected(staff, make_member):
