@@ -33,6 +33,8 @@ async function api(path, { method = "GET", body, params } = {}) {
   return data;
 }
 
+dialog.addEventListener("close", () => (dialog.innerHTML = ""));
+
 let toastTimer;
 function toast(msg, bad = false) {
   const t = $("#toast");
@@ -238,7 +240,9 @@ views.books = async (root) => {
     const badge = b.total_copies === 0
       ? `<span class="badge mute">Withdrawn</span>`
       : b.available_copies > 0
-        ? `<span class="badge ${free ? "ok" : "warn"}">${b.available_copies} of ${b.total_copies} available</span>`
+        ? free
+          ? `<span class="badge ok">${b.available_copies - b.reservations} of ${b.total_copies} available</span>`
+          : `<span class="badge warn">Held for reservation</span>`
         : `<span class="badge bad">All ${b.total_copies} on loan</span>`;
     const queue = b.reservations ? `<div class="sub">${b.reservations} reserved</div>` : "";
     let actions;

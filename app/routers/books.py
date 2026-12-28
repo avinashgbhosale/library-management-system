@@ -44,7 +44,12 @@ def list_books(
             .where(Loan.book_id == Book.id, Loan.returned_at.is_(None))
             .scalar_subquery()
         )
-        stmt = stmt.where(Book.total_copies > open_loans)
+        held = (
+            select(func.count())
+            .where(Reservation.book_id == Book.id, Reservation.status == "active")
+            .scalar_subquery()
+        )
+        stmt = stmt.where(Book.total_copies > open_loans + held)
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     books = list(
         db.scalars(

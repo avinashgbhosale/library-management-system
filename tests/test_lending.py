@@ -105,6 +105,7 @@ def test_reservation_queue(staff, make_book, make_member):
     assert asha_api.post(f"/api/loans/{loan['id']}/renew").status_code == 409  # reserved
     staff.post(f"/api/loans/{loan['id']}/return")
     assert ravi_api.get("/api/reservations").json()[0]["ready"]
+    assert staff.get("/api/books", params={"available": True}).json()["total"] == 0  # held
     assert not meera_api.get("/api/reservations").json()[0]["ready"]
 
     assert issue(staff, book, asha).status_code == 409  # held for the queue
