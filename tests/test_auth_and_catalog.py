@@ -53,6 +53,16 @@ def test_librarian_cannot_lock_self_out(staff):
     assert staff.put(f"/api/members/{me['id']}", json={"name": "Head"}).json()["name"] == "Head"
 
 
+def test_local_domain_emails_can_be_edited(staff):
+    body = {"name": "Desk", "email": "Desk@Library.local", "password": "member-pass"}
+    made = staff.post("/api/members", json=body).json()
+    assert made["email"] == "desk@library.local"
+    edit = {"name": "Front desk", "email": "desk@library.local"}
+    assert staff.put(f"/api/members/{made['id']}", json=edit).json()["name"] == "Front desk"
+    for bad in ("nope", "a@b", "a b@c.d"):
+        assert staff.post("/api/members", json={**body, "email": bad}).status_code == 422
+
+
 def test_duplicate_email_rejected(staff, make_member):
     make_member()
     body = {"name": "Other", "email": "ASHA@example.com", "password": "member-pass"}

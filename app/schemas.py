@@ -1,9 +1,22 @@
 from datetime import datetime
-from typing import Literal
+import re
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 Role = Literal["librarian", "member"]
+
+_EMAIL = re.compile(r"[^@\s]+@[^@\s.]+(\.[^@\s.]+)+")
+
+
+def _email(value: str) -> str:
+    value = value.strip().lower()
+    if len(value) > 255 or not _EMAIL.fullmatch(value):
+        raise ValueError("not a valid email address")
+    return value
+
+
+Email = Annotated[str, AfterValidator(_email)]
 
 
 class ORM(BaseModel):
@@ -37,7 +50,7 @@ class MemberOut(UserOut):
 
 class UserCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    email: EmailStr
+    email: Email
     phone: str = Field(default="", max_length=30)
     password: str = Field(min_length=8, max_length=72)
     role: Role = "member"
@@ -53,7 +66,7 @@ class UserCreate(BaseModel):
 
 class UserUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
-    email: EmailStr | None = None
+    email: Email | None = None
     phone: str | None = Field(default=None, max_length=30)
     password: str | None = Field(default=None, min_length=8, max_length=72)
     role: Role | None = None
