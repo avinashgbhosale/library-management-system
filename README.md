@@ -44,7 +44,7 @@ Open http://localhost:8000. The API docs are at http://localhost:8000/docs.
 
 ```bash
 docker build -t library .
-docker run -p 8000:8000 -v library-data:/data -e LIBRARY_SECRET_KEY=change-me library
+docker run -p 8000:8000 -v library-data:/data -e LIBRARY_SECRET_KEY="$(openssl rand -hex 32)" library
 ```
 
 ## Settings
@@ -63,6 +63,10 @@ All settings are environment variables.
 | `LIBRARY_ADMIN_EMAIL`, `LIBRARY_ADMIN_PASSWORD` | see above | First librarian account |
 
 Run a single server process: lending rules are guarded by an in-process lock.
+
+The server speaks plain HTTP. Anywhere other than your own machine, put it behind a reverse proxy
+that terminates HTTPS (Caddy, nginx, a cloud load balancer) so passwords and login tokens are
+encrypted in transit, and keep `LIBRARY_SECRET_KEY` secret and stable.
 
 ## API
 
