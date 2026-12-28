@@ -1,0 +1,74 @@
+def test_login_and_roles(anon, staff, make_member):
+    assert anon.get("/api/books").status_code == 401
+    bad = anon.post("/api/auth/login", json={"email": "admin@example.com", "password": "nope"})
+    assert bad.status_code == 401
+    assert staff.get("/api/auth/me").json()["role"] == "librarian"
+
+    _, member = make_member()
+    assert member.get("/api/books").status_code == 200
+    assert member.get("/api/members").status_code == 403
+    assert member.get("/api/stats").status_code == 403
+    new_book = {"title": "X", "author": "Y"}
+    assert member.post("/api/books", json=new_book).status_code == 403
+
+
+def test_change_password(anon, make_member):
+    _, member = make_member()
+    body = {"current_password": "wrong", "new_password": "new-password-1"}
+    assert member.post("/api/auth/change-password", json=body).status_code == 400
+    body["current_password"] = "member-pass"
+    assert member.post("/api/auth/change-password", json=body).status_code == 204
+    anon.login("asha@example.com", "new-password-1")
+
+
+def test_deactivated_member_is_signed_out(staff, make_member):
+    info, member = make_member()
+    assert staff.put(f"/api/members/{info['id']}", json={"active": False}).status_code == 200
+    assert member.get("/api/auth/me").status_code == 401
+
+
+def test_librarian_cannot_lock_self_out(staff):
+    me = staff.get("/api/auth/me").json()
+    assert staff.put(f"/api/members/{me['id']}", json={"active": False}).status_code == 409
+    assert staff.put(f"/api/members/{me['id']}", json={"role": "member"}).status_code == 409
+    assert staff.put(f"/api/members/{me['id']}", json={"name": "Head"}).json()["name"] == "Head"
+
+
+def test_duplicate_email_rejected(staff, make_member):
+    make_member()
+    body = {"name": "Other", "email": "ASHA@example.com", "password": "member-pass"}
+    assert staff.post("/api/members", json=body).status_code == 409
+
+
+def test_book_crud_and_search(staff, make_book):
+    book = make_book("Malgudi Days", copies=2, isbn="978-0-14-303965-4", category="Fiction")
+    assert book["isbn"] == "9780143039654"
+    assert book["available_copies"] == 2
+    make_book("Wings of Fire", category="Biography")
+
+    assert staff.get("/api/books", params={"q": "malgudi"}).json()["total"] == 1
+    assert staff.get("/api/books", params={"q": "narayan"}).json()["total"] == 2
+    assert staff.get("/api/books", params={"q": "%"}).json()["total"] == 0
+    assert staff.get("/api/books", params={"category": "Biography"}).json()["total"] == 1
+    assert staff.get("/api/categories").json() == ["Biography", "Fiction"]
+
+    dup = {"title": "Copy", "author": "A", "isbn": "9780143039654"}
+    assert staff.post("/api/books", json=dup).status_code == 409
+    assert (
+        staff.post("/api/books", json={"title": "T", "author": "A", "isbn": "12"}).status_code
+        == 422
+    )
+
+    updated = {**book, "title": "Malgudi Days (2nd ed.)"}
+    r = staff.put(f"/api/books/{book['id']}", json=updated)
+    assert r.json()["title"] == "Malgudi Days (2nd ed.)"
+    assert staff.delete(f"/api/books/{book['id']}").status_code == 204
+    assert staff.get(f"/api/books/{book['id']}").status_code == 404
+
+
+def test_pagination(staff, make_book):
+    for i in range(5):
+        make_book(f"Book {i}")
+    page = staff.get("/api/books", params={"page": 2, "page_size": 2}).json()
+    assert page["total"] == 5
+    assert [b["title"] for b in page["items"]] == ["Book 2", "Book 3"]
