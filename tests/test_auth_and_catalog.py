@@ -63,6 +63,16 @@ def test_local_domain_emails_can_be_edited(staff):
         assert staff.post("/api/members", json={**body, "email": bad}).status_code == 422
 
 
+def test_repeated_wrong_passwords_lock_sign_in(staff, make_member, anon):
+    make_member("Asha")
+    wrong = {"email": "asha@example.com", "password": "guess"}
+    for _ in range(5):
+        assert anon.post("/api/auth/login", json=wrong).status_code == 401
+    right = {"email": "Asha@example.com", "password": "member-pass"}
+    r = anon.post("/api/auth/login", json=right)
+    assert r.status_code == 429 and "Retry-After" in r.headers
+
+
 def test_member_search_filters_by_active(staff, make_member):
     asha, _ = make_member("Asha")
     make_member("Ashok")

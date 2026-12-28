@@ -8,6 +8,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import db as database  # noqa: E402
+from app import throttle  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -40,6 +41,7 @@ class Api:
 @pytest.fixture
 def client():
     database.Base.metadata.drop_all(database.engine)
+    throttle.clear()
     with TestClient(app) as c:
         yield c
 

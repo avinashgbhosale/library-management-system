@@ -63,7 +63,8 @@ All settings are environment variables.
 | `LIBRARY_FINE_PER_DAY` | `5` | Fine per day late, in rupees |
 | `LIBRARY_ADMIN_EMAIL`, `LIBRARY_ADMIN_PASSWORD` | see above | First librarian account |
 
-Run a single server process: lending rules are guarded by an in-process lock.
+Run a single server process: lending rules and the sign-in lockout (five wrong passwords for an
+account block sign-in to it for 15 minutes) are kept in that process.
 
 The server speaks plain HTTP. Anywhere other than your own machine, put it behind a reverse proxy
 that terminates HTTPS (Caddy, nginx, a cloud load balancer) so passwords and login tokens are

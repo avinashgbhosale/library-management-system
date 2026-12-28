@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import throttle
 from ..db import get_db
 from ..models import User
 from ..schemas import LoginIn, PasswordChange, TokenOut, UserOut
@@ -12,9 +13,19 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 @router.post("/login", response_model=TokenOut)
 def login(body: LoginIn, db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(func.lower(User.email) == body.email.strip().lower()))
+    email = body.email.strip().lower()[:255]
+    wait = throttle.seconds_locked(email)
+    if wait:
+        raise HTTPException(
+            429,
+            f"Too many failed sign-in attempts. Try again in {wait // 60 + 1} minutes.",
+            headers={"Retry-After": str(wait)},
+        )
+    user = db.scalar(select(User).where(func.lower(User.email) == email))
     if user is None or not user.active or not verify_password(body.password, user.password_hash):
+        throttle.record_failure(email)
         raise HTTPException(401, "Wrong email or password")
+    throttle.clear(email)
     return TokenOut(access_token=create_token(user), user=UserOut.model_validate(user))
 
 
